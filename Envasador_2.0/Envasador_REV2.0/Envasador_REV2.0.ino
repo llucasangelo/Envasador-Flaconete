@@ -283,7 +283,7 @@ void Envase() {
                       }
 
                       girarMotor(ParametrosFlaconete);  // Avança para o próximo espaço mesmo se vazio
-                      espacoAtual++;
+                      
                     }
             }
         } else {  
