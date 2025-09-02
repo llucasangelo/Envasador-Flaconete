@@ -190,16 +190,14 @@ void Envase() {
         
         //Contador.setValue(ContadorIHM);
         
-        int tempoEnvaseAtual = 0;
-        tempoEnvase = tempoEnvaseAtual;
-
         if (Selecao15ml && !Selecao10ml) {
-            tempoEnvaseAtual = Tempo15ml;
+        tempoEnvase = Tempo15ml;
         } else if (Selecao10ml && !Selecao15ml) {
-            tempoEnvaseAtual = Tempo10ml;
+          tempoEnvase = Tempo10ml;
         } else {
-            return; // Nenhuma seleção válida
-        }
+          return; // Nenhuma seleção válida
+        } 
+
 
         // Usa TOTAL_ESPACOS diretamente
         if (!envaseAtivo) {  
@@ -264,7 +262,7 @@ void Envase() {
                     tempoInicio = 0;
                     espacoAtual++;  
                 }
-            } if(flaconeteDetectado == false) {  
+            } else {  
                       espacosVaziosSeguidos++;
                       Serial.println(F("Espaço vazio detectado."));
                       Serial.print(F("Vazios seguidos: ")); Serial.println(espacosVaziosSeguidos);
@@ -282,7 +280,9 @@ void Envase() {
                           return;
                       }
 
-                      girarMotor(ParametrosFlaconete);  // Avança para o próximo espaço mesmo se vazio
+                      girarMotor(ParametrosFlaconete);  // Avança para o próximo espaço se vazio
+                      tempoInicio = 0; // Garante que não inicia envase sem flaconete
+                      espacoAtual++;   // Avança para o próximo espaço
                       
                     }
             }
