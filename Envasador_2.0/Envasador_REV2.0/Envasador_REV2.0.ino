@@ -125,15 +125,16 @@ void loop() {
   verificarEmergencia();  // Verifica se a emergência foi acionada
   verificaPosicaoSensor();
 
-    // Só lê o sensor TOF se NÃO estiver em envase
+  // Só lê o sensor TOF se NÃO estiver em envase
   if (!envaseAtivo) {
     distanciaLida = sensor.readRangeContinuousMillimeters();
-    if (distanciaLida <= distanciaComFlaconete) {
-      flaconeteDetectado = true;
-    } else if (distanciaLida >= distanciaSemFlaconete) {
-      flaconeteDetectado = false;
-    }
+    flaconeteDetectado = (distanciaLida <= distanciaComFlaconete);
+    Serial.print("TOF: ");
+    Serial.print(distanciaLida);
+    Serial.print(" mm -> flaconeteDetectado = ");
+    Serial.println(flaconeteDetectado ? "SIM" : "NÃO");
   }
+
 
   Envase();
 }
@@ -181,9 +182,9 @@ void verificaPosicaoSensor() {
 
 void Envase() {
 
-    distanciaLida = sensor.readRangeContinuousMillimeters();
-    Serial.print(F("Distância lida: "));
-    Serial.println(distanciaLida);
+    //distanciaLida = sensor.readRangeContinuousMillimeters();
+    //Serial.print(F("Distância lida: "));
+    //Serial.println(distanciaLida);
 
 
     if (StatusEmergencia == false && Inicializacao == true) { 
@@ -204,13 +205,7 @@ void Envase() {
             espacoAtual = 0;  
             envaseAtivo = true;  
         }
-
-        /*if (distanciaLida <= distanciaComFlaconete) {
-            flaconeteDetectado = true;
-        } else if (distanciaLida >= distanciaSemFlaconete) {
-            flaconeteDetectado = false;
-        }
-          */      
+  
         // ⚠️ O fim de curso só é usado para confirmar a posição inicial (home)
         if (!posicaoHomeConfirmada) {
             if (digitalRead(FimDeCurso) == HIGH) {  
