@@ -48,6 +48,7 @@ bool Inicializacao = false;
 bool StatusEmergencia = false;
 bool erroLeitura = false;
 bool flaconeteDetectado = false;
+bool motorEmMovimento = true;
 static bool posicaoHomeConfirmada = false; // Novo controle para evitar verificar o fim de curso sempre
 static unsigned long tempoInicio = 0;
 static bool envaseAtivo = false;
@@ -69,8 +70,8 @@ struct Parametros {
 
 // Parâmetros para 15ml e 10ml - mudar conforme teste ()
 const Parametros ParametrosFlaconete = { 963, 300 }; //36° e 100ms de delay para velocidade
-const int distanciaSemFlaconete = 170;
-const int distanciaComFlaconete = 150;
+//const int distanciaSemFlaconete = 170;
+//const int distanciaComFlaconete = 150;
 
 void Callback15ml(void *ptr);
 void Callback10ml(void *ptr);
@@ -129,10 +130,9 @@ void loop() {
 
 
   // Só lê o sensor TOF se NÃO estiver em envase
-  if (!envaseAtivo) {
+  if (!envaseAtivo || !motorEmMovimento) {
     distanciaLida = sensor.readRangeContinuousMillimeters();
     flaconeteDetectado = (distanciaLida <= LIMITE_DETECCAO);
-
     Serial.print("TOF: ");
     Serial.print(distanciaLida);
     Serial.print(" mm -> flaconeteDetectado = ");
@@ -259,7 +259,8 @@ void Envase() {
 
                     girarMotor(ParametrosFlaconete);
                     tempoInicio = 0;
-                    espacoAtual++;  
+                    espacoAtual++;
+               
                 }
             } else {  
                       espacosVaziosSeguidos++;
@@ -282,7 +283,7 @@ void Envase() {
                       girarMotor(ParametrosFlaconete);  // Avança para o próximo espaço se vazio
                       tempoInicio = 0; // Garante que não inicia envase sem flaconete
                       espacoAtual++;   // Avança para o próximo espaço
-                      
+                                          
                     }
             }
         } else {  
@@ -299,12 +300,14 @@ void Envase() {
 
 // Função para girar o motor de passo: girarMotor(200, 500); Gira 200 passos (1 rotação) com 500 microssegundos entre pulsos
 void girarMotor(Parametros param) {
+  motorEmMovimento = true;
   for (int i = 0; i < param.passos; i++) {
     digitalWrite(Pulso, HIGH);
     delayMicroseconds(param.velocidade);
     digitalWrite(Pulso, LOW);
     delayMicroseconds(param.velocidade);
   }
+  motorEmMovimento = false; // sinaliza que o motor parou
 }
 
 void retornarHome() {
