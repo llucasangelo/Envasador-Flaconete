@@ -14,8 +14,8 @@ NexButton btnDesligaBomba = NexButton(1, 3, "btnDesligaB");
 NexDSButton btnEncher = NexDSButton(4, 6, "btnEncher");
 NexButton btnVerificar = NexButton(4, 1, "btnVerificar");
 NexPicture statusSistema = NexPicture(4, 8, "statusSistema");
-NexNumber Contador = NexNumber(0, 9, "Cont");
-NexText Percentual = NexText(0, 10, "Percentual");
+NexNumber Contador = NexNumber(0, 8, "Cont");
+NexText Percentual = NexText(0, 9, "Percentual");
 //Objetos Nextion que terão interação de eventos touch
 NexTouch *nex_listen_list[] = {
   &btn15ml,
@@ -186,15 +186,8 @@ void verificaPosicaoSensor() {
 
 void Envase() {
 
-    //distanciaLida = sensor.readRangeContinuousMillimeters();
-    //Serial.print(F("Distância lida: "));
-    //Serial.println(distanciaLida);
-
-
     if (StatusEmergencia == false && Inicializacao == true) { 
-        
-        //Contador.setValue(ContadorIHM);
-        
+                
         if (Selecao15ml && !Selecao10ml) {
         tempoEnvase = Tempo15ml;
         } else if (Selecao10ml && !Selecao15ml) {
@@ -244,7 +237,10 @@ void Envase() {
                 if (percentualAjustado != ultimoPercentualEnviado) {
                   ultimoPercentualEnviado = percentualAjustado;
 
-                Percentual.setText((String(percentualAjustado) + "%").c_str());
+                  char buffer[5];
+                  sprintf(buffer, "%d%%", percentualAjustado);
+                  Percentual.setText(buffer);
+
 
                 }
 
@@ -254,6 +250,7 @@ void Envase() {
                    
                     delay(200);
                     ContadorIHM++;
+                    Contador.setValue(ContadorIHM);
                     Percentual.setText("0%");
                     ultimoPercentualEnviado = -1;  // Reset para o próximo envase
 
