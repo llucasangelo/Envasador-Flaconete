@@ -130,15 +130,20 @@ void loop() {
 
 
   // Só lê o sensor TOF se NÃO estiver em envase
-  if (!envaseAtivo || !motorEmMovimento) {
+if (!envaseAtivo || !motorEmMovimento) {
     distanciaLida = sensor.readRangeContinuousMillimeters();
-    flaconeteDetectado = (distanciaLida <= LIMITE_DETECCAO);
+
+    if (Selecao15ml) {
+        flaconeteDetectado = (distanciaLida <= LIMITE_DETECCAO);
+    } else if (Selecao10ml) {
+        flaconeteDetectado = (distanciaLida <= 115); // limite ajustado para 10ml
+    }
+
     Serial.print("TOF: ");
     Serial.print(distanciaLida);
     Serial.print(" mm -> flaconeteDetectado = ");
     Serial.println(flaconeteDetectado ? "SIM" : "NÃO");
-  }
-
+}
 
   Envase();
 }
