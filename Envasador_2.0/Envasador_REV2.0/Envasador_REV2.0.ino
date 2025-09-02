@@ -181,121 +181,105 @@ void verificaPosicaoSensor() {
 
 void Envase() {
 
-    //distanciaLida = sensor.readRangeContinuousMillimeters();
-    //Serial.print(F("Distância lida: "));
-    //Serial.println(distanciaLida);
-
-
-    if (StatusEmergencia == false && Inicializacao == true) { 
+  if (StatusEmergencia == false && Inicializacao == true) { 
         
-        //Contador.setValue(ContadorIHM);
-        
-        if (Selecao15ml && !Selecao10ml) {
+    // Define tempo de envase conforme a seleção
+    if (Selecao15ml && !Selecao10ml) {
         tempoEnvase = Tempo15ml;
-        } else if (Selecao10ml && !Selecao15ml) {
-          tempoEnvase = Tempo10ml;
+    } else if (Selecao10ml && !Selecao15ml) {
+        tempoEnvase = Tempo10ml;
+    } else {
+        return; // Nenhuma seleção válida
+    }
+
+    // Confirma posição inicial apenas uma vez
+    if (!posicaoHomeConfirmada) {
+        if (digitalRead(FimDeCurso) == HIGH) {  
+            posicaoHomeConfirmada = true;  
+            Serial.println(F("Posição inicial confirmada!"));
         } else {
-          return; // Nenhuma seleção válida
-        } 
-
-
-        // Usa TOTAL_ESPACOS diretamente
-        if (!envaseAtivo) {  
-            espacoAtual = 0;  
-            envaseAtivo = true;  
-        }
-
-        /*if (distanciaLida <= distanciaComFlaconete) {
-            flaconeteDetectado = true;
-        } else if (distanciaLida >= distanciaSemFlaconete) {
-            flaconeteDetectado = false;
-        }
-          */      
-        // ⚠️ O fim de curso só é usado para confirmar a posição inicial (home)
-        if (!posicaoHomeConfirmada) {
-            if (digitalRead(FimDeCurso) == HIGH) {  
-                posicaoHomeConfirmada = true;  // Marcamos que já passamos pelo home
-                Serial.println(F("Posição inicial confirmada!"));
-            } else {
-                return; // Aguarda até estar em home
-            }
-        }
-
-        if (!envaseAtivo) {  
-            espacoAtual = 0;  
-            envaseAtivo = true;  
-        }
-
-        if (espacoAtual < totalEspacos) {
-            if (flaconeteDetectado == true) {
-              espacosVaziosSeguidos = 0;
-                 
-                if (tempoInicio == 0) {  
-                    Serial.println(F("Flaconete detectado, iniciando envase..."));
-                    digitalWrite(ValvulaSolenoide, LOW);
-                    digitalWrite(Bomba, LOW); 
-                    tempoInicio = millis();
-                }
-                int percentual = ((millis() - tempoInicio) * 100) / tempoEnvase;
-                if (percentual > 100) percentual = 100;
-
-                // Arredonda para múltiplos de 10
-                int percentualAjustado = (percentual / 10) * 10;
-
-                if (percentualAjustado != ultimoPercentualEnviado) {
-                  ultimoPercentualEnviado = percentualAjustado;
-
-                Percentual.setText((String(percentualAjustado) + "%").c_str());
-
-                }
-
-                if (millis() - tempoInicio >= tempoEnvase) {
-                    digitalWrite(ValvulaSolenoide, HIGH);
-                    digitalWrite(Bomba, HIGH); 
-                   
-                    delay(200);
-                    ContadorIHM++;
-                    Percentual.setText("0%");
-                    ultimoPercentualEnviado = -1;  // Reset para o próximo envase
-
-                    girarMotor(ParametrosFlaconete);
-                    tempoInicio = 0;
-                    espacoAtual++;  
-                }
-            } else {  
-                      espacosVaziosSeguidos++;
-                      Serial.println(F("Espaço vazio detectado."));
-                      Serial.print(F("Vazios seguidos: ")); Serial.println(espacosVaziosSeguidos);
-
-                      if (espacosVaziosSeguidos >= 2) {
-                          Serial.println(F("Dois flaconetes seguidos ausentes. Retornando ao home com fim de curso."));
-                          retornarHome();  // Agora o retorno usa o sensor para garantir a posição
-
-                          Percentual.setText("0%");
-                          ultimoPercentualEnviado = -1;
-
-                          Inicializacao = false;
-                          envaseAtivo = false;
-                          posicaoHomeConfirmada = false;
-                          return;
-                      }
-
-                      girarMotor(ParametrosFlaconete);  // Avança para o próximo espaço se vazio
-                      tempoInicio = 0; // Garante que não inicia envase sem flaconete
-                      espacoAtual++;   // Avança para o próximo espaço
-                      
-                    }
-            }
-        } else {  
-            retornarHome();
-            Inicializacao = false;
-            envaseAtivo = false;
-            posicaoHomeConfirmada = false;
-            tempoInicio = 0;
-            espacoAtual = 0;
-            espacosVaziosSeguidos = 0;
+            return; // Aguarda até estar em home
         }
     }
+
+    // Se ainda não iniciou envase, inicia no espaço 0
+    if (!envaseAtivo) {  
+        espacoAtual = 0;  
+        envaseAtivo = true;  
+    }
+
+    if (espacoAtual < totalEspacos) {
+        if (flaconeteDetectado) {  
+            // ✅ Existe frasco -> faz envase
+            espacosVaziosSeguidos = 0;
+                 
+            if (tempoInicio == 0) {  
+                Serial.println(F("Flaconete detectado, iniciando envase..."));
+                digitalWrite(ValvulaSolenoide, LOW);
+                digitalWrite(Bomba, LOW); 
+                tempoInicio = millis();
+            }
+
+            int percentual = ((millis() - tempoInicio) * 100) / tempoEnvase;
+            if (percentual > 100) percentual = 100;
+
+            int percentualAjustado = (percentual / 10) * 10; // arredonda
+
+            if (percentualAjustado != ultimoPercentualEnviado) {
+                ultimoPercentualEnviado = percentualAjustado;
+                Percentual.setText((String(percentualAjustado) + "%").c_str());
+            }
+
+            if (millis() - tempoInicio >= tempoEnvase) {
+                digitalWrite(ValvulaSolenoide, HIGH);
+                digitalWrite(Bomba, HIGH); 
+                   
+                delay(200);
+                ContadorIHM++;
+                Percentual.setText("0%");
+                ultimoPercentualEnviado = -1;
+
+                girarMotor(ParametrosFlaconete);
+                tempoInicio = 0;
+                espacoAtual++;  
+            }
+        } else {  
+            // ❌ Não existe frasco -> pula espaço
+            espacosVaziosSeguidos++;
+            Serial.println(F("Espaço vazio detectado."));
+            Serial.print(F("Vazios seguidos: ")); 
+            Serial.println(espacosVaziosSeguidos);
+
+            if (espacosVaziosSeguidos >= 2) {
+                Serial.println(F("Dois espaços seguidos vazios. Retornando ao home..."));
+                retornarHome();
+
+                Percentual.setText("0%");
+                ultimoPercentualEnviado = -1;
+
+                Inicializacao = false;
+                envaseAtivo = false;
+                posicaoHomeConfirmada = false;
+                return;
+            }
+
+            girarMotor(ParametrosFlaconete);  
+            tempoInicio = 0; 
+            espacoAtual++;   
+        }
+    } else {  
+        // Finalizou todos os espaços
+        retornarHome();
+        Inicializacao = false;
+        envaseAtivo = false;
+        posicaoHomeConfirmada = false;
+        tempoInicio = 0;
+        espacoAtual = 0;
+        espacosVaziosSeguidos = 0;
+    }
+  }
+}
+
   
 
 // Função para girar o motor de passo: girarMotor(200, 500); Gira 200 passos (1 rotação) com 500 microssegundos entre pulsos
