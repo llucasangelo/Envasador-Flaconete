@@ -1,6 +1,8 @@
 #include "Nextion.h"
 #include <Wire.h>
 #include <VL53L0X.h>
+#define LIMITE_DETECCAO 155  // mm
+
 
 // DECLARAÇÕES DOS OBJETOS DO NEXTION:  [pageID, componentID, componentName]
 NexDSButton btn15ml = NexDSButton(0, 6, "btn15ml");
@@ -125,10 +127,12 @@ void loop() {
   verificarEmergencia();  // Verifica se a emergência foi acionada
   verificaPosicaoSensor();
 
+
   // Só lê o sensor TOF se NÃO estiver em envase
   if (!envaseAtivo) {
     distanciaLida = sensor.readRangeContinuousMillimeters();
-    flaconeteDetectado = (distanciaLida <= distanciaComFlaconete);
+    flaconeteDetectado = (distanciaLida <= LIMITE_DETECCAO);
+
     Serial.print("TOF: ");
     Serial.print(distanciaLida);
     Serial.print(" mm -> flaconeteDetectado = ");
