@@ -86,6 +86,15 @@ void retornarHome();
 
 //----------------------------------------------------------------------------
 
+int lerDistanciaFiltrada(int nLeituras = 5, int atraso = 10) {
+  long soma = 0;
+  for (int i = 0; i < nLeituras; i++) {
+    soma += sensor.readRangeContinuousMillimeters();
+    delay(atraso);
+  }
+  return soma / nLeituras; // média das leituras
+}
+
 void setup() {
 
   Serial.begin(9600);
@@ -129,20 +138,10 @@ void loop() {
   verificaPosicaoSensor();
 
 
-  // Só lê o sensor TOF se NÃO estiver em envase
-if (!envaseAtivo || !motorEmMovimento) {
+if (!envaseAtivo && !motorEmMovimento) {
     distanciaLida = sensor.readRangeContinuousMillimeters();
-
-    if (Selecao15ml) {
-        flaconeteDetectado = (distanciaLida <= LIMITE_DETECCAO);
-    } else if (Selecao10ml) {
-        flaconeteDetectado = (distanciaLida <= 115); // limite ajustado para 10ml
-    }
-
-    Serial.print("TOF: ");
-    Serial.print(distanciaLida);
-    Serial.print(" mm -> flaconeteDetectado = ");
-    Serial.println(flaconeteDetectado ? "SIM" : "NÃO");
+    Serial.print("TOF rápido: ");
+    Serial.println(distanciaLida);
 }
 
   Envase();
@@ -310,7 +309,25 @@ void girarMotor(Parametros param) {
     delayMicroseconds(param.velocidade);
   }
   motorEmMovimento = false; // sinaliza que o motor parou
+
+  // Aguarda estabilização do frasco
+  delay(100);
+
+  // Faz a leitura filtrada
+  distanciaLida = lerDistanciaFiltrada(5, 20);
+
+  if (Selecao15ml) {
+    flaconeteDetectado = (distanciaLida <= LIMITE_DETECCAO);
+  } else if (Selecao10ml) {
+    flaconeteDetectado = (distanciaLida <= 115);
+  }
+
+  Serial.print("TOF filtrado: ");
+  Serial.print(distanciaLida);
+  Serial.print(" mm -> flaconeteDetectado = ");
+  Serial.println(flaconeteDetectado ? "SIM" : "NÃO");
 }
+
 
 void retornarHome() {
 
