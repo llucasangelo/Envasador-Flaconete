@@ -42,7 +42,7 @@ bool StatusEmergencia = false;
 bool erroLeitura = false;
 bool flaconeteDetectado = false;
 bool motorEmMovimento = true;
-bool jaEnviadoPage5 = false; 
+bool jaEnviadopage4 = false; 
 static bool posicaoHomeConfirmada = false; // Novo controle para evitar verificar o fim de curso sempre
 static unsigned long tempoInicio = 0;
 static bool envaseAtivo = false;
@@ -174,20 +174,20 @@ void verificaPosicaoSensor() {
 
     if ((Selecao15ml && posicaoSensorFotoeletrico == HIGH) ||
         (Selecao10ml && posicaoSensorFotoeletrico == LOW)) {
-        jaEnviadoPage5 = false; // volta a permitir enviar page5 no futuro
+        jaEnviadopage4 = false; // volta a permitir enviar page4 no futuro
         return;
     }
 
-    if (!jaEnviadoPage5 && 
+    if (!jaEnviadopage4 && 
        ((Selecao15ml && posicaoSensorFotoeletrico == LOW) ||
         (Selecao10ml && posicaoSensorFotoeletrico == HIGH))) {
 
         sendCommand("btn15ml.val=0");
         sendCommand("btn10ml.val=0");
-        sendCommand("page 5");
+        sendCommand("page 4");
         Inicializacao = false;
 
-        jaEnviadoPage5 = true; // garante que só envia uma vez
+        jaEnviadopage4 = true; // garante que só envia uma vez
     }
 }
 
@@ -200,6 +200,7 @@ void Envase() {
         } else if (Selecao10ml && !Selecao15ml) {
           tempoEnvase = Tempo10ml;
         } else {
+          sendCommand("page 3");
           return; // Nenhuma seleção válida
         } 
 
