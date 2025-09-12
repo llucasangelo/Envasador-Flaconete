@@ -5,27 +5,20 @@
 
 
 // DECLARAÇÕES DOS OBJETOS DO NEXTION:  [pageID, componentID, componentName]
-NexDSButton btn15ml = NexDSButton(0, 6, "btn15ml");
-NexDSButton btn10ml = NexDSButton(0, 7, "btn10ml");
-NexButton btnIniciar = NexButton(0, 10, "btnIniciar");
-NexButton btnRCont = NexButton(0, 4, "btnRCont");
-NexButton btnLigaBomba = NexButton(1, 2, "btnLigaB");
-NexButton btnDesligaBomba = NexButton(1, 3, "btnDesligaB");
-NexDSButton btnEncher = NexDSButton(4, 6, "btnEncher");
-NexButton btnVerificar = NexButton(4, 1, "btnVerificar");
-NexPicture statusSistema = NexPicture(4, 8, "statusSistema");
-NexNumber Contador = NexNumber(0, 8, "Cont");
-NexText Percentual = NexText(0, 9, "Percentual");
+NexDSButton btn15ml = NexDSButton(0, 4, "btn15ml");
+NexDSButton btn10ml = NexDSButton(0, 5, "btn10ml");
+NexButton btnIniciar = NexButton(0, 7, "btnIniciar");
+NexButton btnRCont = NexButton(0, 3, "btnRCont");
+NexDSButton btnEncher = NexDSButton(1, 5, "btnEncher");
+NexNumber Contador = NexNumber(0, 10, "Contador");
+NexText Percentual = NexText(0, 6, "Percentual");
 //Objetos Nextion que terão interação de eventos touch
 NexTouch *nex_listen_list[] = {
   &btn15ml,
   &btn10ml,
   &btnIniciar,
   &btnRCont,
-  &btnLigaBomba,
-  &btnDesligaBomba,
   &btnEncher,
-  &btnVerificar,
   NULL
 };
 
@@ -77,11 +70,8 @@ const Parametros ParametrosFlaconete = { 963, 300 }; //36° e 100ms de delay par
 void Callback15ml(void *ptr);
 void Callback10ml(void *ptr);
 void CallbackIniciar(void *ptr);
-void CallbackLigaBomba(void *ptr);
-void CallbackDesligaBomba(void *ptr);
 void CallbackReiniciarContador(void *ptr);
 void CallbackEncherEsvaziar(void *ptr);
-void CallbackVerificar(void *ptr);
 void girarMotor(Parametros param);
 void retornarHome();
 
@@ -121,11 +111,8 @@ void setup() {
   btn15ml.attachPop(Callback15ml, &btn15ml);                          //callback para o evento de release do botão 15ml
   btn10ml.attachPop(Callback10ml, &btn10ml);                          //callback para o evento de release do botão 10ml
   btnIniciar.attachPop(CallbackIniciar, &btnIniciar);                 //callback para o evento de release do botão iniciar
-  btnLigaBomba.attachPop(CallbackLigaBomba, &btnLigaBomba);           //callback para o evento de release do botão liga bomba
-  btnDesligaBomba.attachPop(CallbackDesligaBomba, &btnDesligaBomba);  //callback para o evento de release do botão liga bomba
   btnRCont.attachPop(CallbackReiniciarContador, &btnRCont);           //callback para o evento de release do botão reiniciar contador
   btnEncher.attachPop(CallbackEncherEsvaziar, &btnEncher);
-  btnVerificar.attachPop(CallbackVerificar, &btnVerificar);
 
 
   digitalWrite(Bomba, HIGH);
@@ -375,20 +362,6 @@ void CallbackIniciar(void *ptr) {
     Serial.println(F("Botão Iniciar pressionado"));
 }
 
-void CallbackLigaBomba(void *ptr) {  //callback do botão btnLigaBomba
-
-  digitalWrite(Bomba, LOW);             //LIGA BOMBA PARA LIMPEZA
-  digitalWrite(ValvulaSolenoide, LOW);  //LIGA VALVULA PARA LIMPEZA
-  Serial.println(F("Botão Liga Bomba pressionado"));
-}
-
-void CallbackDesligaBomba(void *ptr) {  //callback do botão btnDesligaBomba
-
-  digitalWrite(Bomba, HIGH);             //DESLIGA BOMBA PARA LIMPEZA
-  digitalWrite(ValvulaSolenoide, HIGH);  //DESLIGA VALVULA PARA LIMPEZA
-  Serial.println(F("Botão Desliga Bomba pressionado"));
-}
-
 void CallbackReiniciarContador(void *ptr) { //callback do botão btnRCont
 
   Contador.setValue(0);
@@ -421,17 +394,5 @@ void CallbackEncherEsvaziar(void *ptr) {
       // descarta byte inesperado
       Serial.read();
     }
-  }
-}
-
-void CallbackVerificar(void *ptr) { //callback do botão btnVerificar
-
-
-  Serial.println(F("Botão Verificar pressionado"));
-  //Sistema OK
-  if(posicaoHomeConfirmada == true && erroLeitura == false && (distanciaLida == 85)){
-    statusSistema.setPic(10); // Imagem "Sistema OK"
-  }else{
-    statusSistema.setPic(9); // Imagem "Sisetma desalinhado"
   }
 }
