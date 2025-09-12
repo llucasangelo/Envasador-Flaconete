@@ -200,7 +200,6 @@ void Envase() {
         } else if (Selecao10ml && !Selecao15ml) {
           tempoEnvase = Tempo10ml;
         } else {
-          sendCommand("page 3");
           return; // Nenhuma seleção válida
         } 
 
