@@ -202,6 +202,8 @@ void verificaPosicaoSensor() {
 void Envase() {
 
     if (StatusEmergencia == false && Inicializacao == true) { 
+
+        sendNextionCommand(buffer2);
                 
         if (Selecao15ml && !Selecao10ml) {
         tempoEnvase = Tempo15ml;
@@ -263,17 +265,18 @@ void Envase() {
                    
                     delay(200);
                     ContadorIHM++;
-                    sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);
-                    sendNextionCommand(buffer2);
 
-                    sprintf(buffer1, "Percentual.txt=\"0%%\"");
-                    sendNextionCommand(buffer1);
-
+                    sendNextionCommand("Percentual.txt=\"0%\"");
+                    sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);                
+                
                     ultimoPercentualEnviado = -1;  // Reset para o próximo envase
 
                     girarMotor(ParametrosFlaconete);
                     tempoInicio = 0;
                     espacoAtual++;
+
+                    
+                    
                
                 }
             } else {  
