@@ -7,7 +7,7 @@
 // DECLARAÇÕES DOS OBJETOS DO NEXTION:  [pageID, componentID, componentName]
 NexDSButton btn15ml = NexDSButton(0, 4, "btn15ml");
 NexDSButton btn10ml = NexDSButton(0, 5, "btn10ml");
-NexButton btnIniciar = NexButton(0, 7, "btnIniciar");
+NexButton btnIniciar = NexButton(0, 6, "btnIniciar");
 NexButton btnRCont = NexButton(0, 3, "btnRCont");
 NexDSButton btnEncher = NexDSButton(1, 5, "btnEncher");
 //Objetos Nextion que terão interação de eventos touch
