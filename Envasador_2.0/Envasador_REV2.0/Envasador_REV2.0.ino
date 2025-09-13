@@ -193,7 +193,7 @@ void verificaPosicaoSensor() {
         sendCommand("btn15ml.val=0");
         sendCommand("btn10ml.val=0");
         sendCommand("page 4");
-        Inicializacao = false;
+        //Inicializacao = false;
 
         jaEnviadopage4 = true; // garante que só envia uma vez
     }
@@ -228,11 +228,6 @@ void Envase() {
             } else {
                 return; // Aguarda até estar em home
             }
-        }
-
-        if (!envaseAtivo) {  
-            espacoAtual = 0;  
-            envaseAtivo = true;  
         }
 
         if (espacoAtual < totalEspacos) {
@@ -370,11 +365,23 @@ void Callback10ml(void *ptr) {
 }
 
 void CallbackIniciar(void *ptr) {
+  Serial.println(F("Botão Iniciar pressionado - preparando ciclo..."));
 
-    Inicializacao = true;  // Agora pode iniciar
-    espacosVaziosSeguidos = 0;
-    Serial.println(F("Botão Iniciar pressionado"));
+  // Reset seguros de variáveis de controle para novo ciclo
+  Inicializacao = true;
+  espacosVaziosSeguidos = 0;
+  ultimoPercentualEnviado = -1;
+  tempoInicio = 0;
+  espacoAtual = 0;
+  envaseAtivo = false; // será ativado pela rotina de envase
+  posicaoHomeConfirmada = false;
+  jaEnviadopage4 = false;
+  // Após homing, garantir flags para começar
+  Inicializacao = true;     // se quiser que iniciar só funcione quando em home
+  envaseAtivo = false;      // será setado dentro de Envase() no primeiro ciclo
+  Serial.println(F("Pronto para iniciar envase."));
 }
+
 
 void CallbackReiniciarContador(void *ptr) { //callback do botão btnRCont
   sendNextionCommand("Contador.txt=\"0\"");
