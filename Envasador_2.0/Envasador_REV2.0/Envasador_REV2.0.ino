@@ -65,6 +65,9 @@ const Parametros ParametrosFlaconete = { 963, 300 }; //36° e 100ms de delay par
 //const int distanciaSemFlaconete = 170;
 //const int distanciaComFlaconete = 150;
 
+char buffer1[30];
+char buffer2[30];
+
 void sendNextionCommand(const char *cmd) {
   Serial.print(cmd);
   Serial.write(0xFF);
@@ -249,11 +252,9 @@ void Envase() {
                 if (percentualAjustado != ultimoPercentualEnviado) {
                   ultimoPercentualEnviado = percentualAjustado;
 
-                  char buffer1[30];
+                  
                   sprintf(buffer1, "Percentual.txt=\"%d%%\"", percentualAjustado);
                   sendNextionCommand(buffer1);
-
-
                 }
 
                 if (millis() - tempoInicio >= tempoEnvase) {
@@ -262,12 +263,11 @@ void Envase() {
                    
                     delay(200);
                     ContadorIHM++;
-
-                    char buffer2[30];
                     sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);
                     sendNextionCommand(buffer2);
 
-                    sendNextionCommand("Percentual.txt=\"0%\"");
+                    sprintf(buffer1, "Percentual.txt=\"0%%\"");
+                    sendNextionCommand(buffer1);
 
                     ultimoPercentualEnviado = -1;  // Reset para o próximo envase
 
@@ -373,11 +373,19 @@ void CallbackIniciar(void *ptr) {
 }
 
 void CallbackReiniciarContador(void *ptr) { //callback do botão btnRCont
-
   ContadorIHM = 0;
-  sendNextionCommand("Contador.txt=\"0\"");
+  sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);
+  sendNextionCommand(buffer2);
+
+  // garante que a IHM e o controle interno de percentual também sejam zerados
+  sprintf(buffer1, "Percentual.txt=\"0%%\"");
+  sendNextionCommand(buffer1);
+  ultimoPercentualEnviado = -1;  // permite que o próximo ciclo envie 0..100 novamente
+  tempoInicio = 0;               // evita que um envase em andamento deixe o tempo incompleto
+
   Serial.println(F("Botão Reiniciar Contador pressionado"));
 }
+
 
 void CallbackEncherEsvaziar(void *ptr) {
   // Verifica se os dados esperados chegaram
