@@ -10,8 +10,6 @@ NexDSButton btn10ml = NexDSButton(0, 5, "btn10ml");
 NexButton btnIniciar = NexButton(0, 7, "btnIniciar");
 NexButton btnRCont = NexButton(0, 3, "btnRCont");
 NexDSButton btnEncher = NexDSButton(1, 5, "btnEncher");
-NexNumber Contador = NexNumber(0, 10, "Contador");
-NexText Percentual = NexText(0, 6, "Percentual");
 //Objetos Nextion que terão interação de eventos touch
 NexTouch *nex_listen_list[] = {
   &btn15ml,
@@ -66,6 +64,13 @@ struct Parametros {
 const Parametros ParametrosFlaconete = { 963, 300 }; //36° e 100ms de delay para velocidade
 //const int distanciaSemFlaconete = 170;
 //const int distanciaComFlaconete = 150;
+
+void sendNextionCommand(const char *cmd) {
+  Serial.print(cmd);
+  Serial.write(0xFF);
+  Serial.write(0xFF);
+  Serial.write(0xFF);
+}
 
 void Callback15ml(void *ptr);
 void Callback10ml(void *ptr);
@@ -244,9 +249,9 @@ void Envase() {
                 if (percentualAjustado != ultimoPercentualEnviado) {
                   ultimoPercentualEnviado = percentualAjustado;
 
-                  char buffer[5];
-                  sprintf(buffer, "%d%%", percentualAjustado);
-                  Percentual.setText(buffer);
+                  char buffer1[30];
+                  sprintf(buffer1, "Percentual.txt=\"%d%%\"", percentualAjustado);
+                  sendNextionCommand(buffer1);
 
 
                 }
@@ -257,8 +262,13 @@ void Envase() {
                    
                     delay(200);
                     ContadorIHM++;
-                    Contador.setValue(ContadorIHM);
-                    Percentual.setText("0%");
+
+                    char buffer2[30];
+                    sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);
+                    sendNextionCommand(buffer2);
+
+                    sendNextionCommand("Percentual.txt=\"0%\"");
+
                     ultimoPercentualEnviado = -1;  // Reset para o próximo envase
 
                     girarMotor(ParametrosFlaconete);
@@ -275,7 +285,7 @@ void Envase() {
                           Serial.println(F("Dois flaconetes seguidos ausentes. Retornando ao home com fim de curso."));
                           retornarHome();  // Agora o retorno usa o sensor para garantir a posição
 
-                          Percentual.setText("0%");
+                          sendNextionCommand("Percentual.txt=\"0%\"");
                           ultimoPercentualEnviado = -1;
 
                           Inicializacao = false;
@@ -364,9 +374,8 @@ void CallbackIniciar(void *ptr) {
 
 void CallbackReiniciarContador(void *ptr) { //callback do botão btnRCont
 
-  Contador.setValue(0);
   ContadorIHM = 0;
-  Contador.setValue(ContadorIHM);
+  sendNextionCommand("Contador.txt=\"0\"");
   Serial.println(F("Botão Reiniciar Contador pressionado"));
 }
 
