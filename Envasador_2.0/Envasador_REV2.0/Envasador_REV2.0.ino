@@ -203,7 +203,7 @@ void Envase() {
 
     if (StatusEmergencia == false && Inicializacao == true) { 
 
-        sendNextionCommand(buffer2);
+        
                 
         if (Selecao15ml && !Selecao10ml) {
         tempoEnvase = Tempo15ml;
@@ -256,7 +256,7 @@ void Envase() {
 
                   
                   sprintf(buffer1, "Percentual.txt=\"%d%%\"", percentualAjustado);
-                  sendNextionCommand(buffer1);
+                  //sendNextionCommand(buffer1);
                 }
 
                 if (millis() - tempoInicio >= tempoEnvase) {
@@ -267,7 +267,8 @@ void Envase() {
                     ContadorIHM++;
 
                     sendNextionCommand("Percentual.txt=\"0%\"");
-                    sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);                
+                    sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);
+                    sendNextionCommand(buffer2);                
                 
                     ultimoPercentualEnviado = -1;  // Reset para o próximo envase
 
@@ -376,15 +377,10 @@ void CallbackIniciar(void *ptr) {
 }
 
 void CallbackReiniciarContador(void *ptr) { //callback do botão btnRCont
+  sendNextionCommand("Contador.txt=\"0\"");
   ContadorIHM = 0;
   sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);
   sendNextionCommand(buffer2);
-
-  // garante que a IHM e o controle interno de percentual também sejam zerados
-  sprintf(buffer1, "Percentual.txt=\"0%%\"");
-  sendNextionCommand(buffer1);
-  ultimoPercentualEnviado = -1;  // permite que o próximo ciclo envie 0..100 novamente
-  tempoInicio = 0;               // evita que um envase em andamento deixe o tempo incompleto
 
   Serial.println(F("Botão Reiniciar Contador pressionado"));
 }
