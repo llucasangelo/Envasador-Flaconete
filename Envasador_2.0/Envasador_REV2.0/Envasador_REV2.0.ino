@@ -193,123 +193,147 @@ void verificaPosicaoSensor() {
         sendCommand("btn15ml.val=0");
         sendCommand("btn10ml.val=0");
         sendCommand("page 4");
-        //Inicializacao = false;
+        Inicializacao = false;
 
         jaEnviadopage4 = true; // garante que só envia uma vez
     }
 }
 
 void Envase() {
+    static bool enchendo = false;       // controla se está enchendo agora
+    static unsigned long tempoInicioEnchimento = 0;
 
     if (StatusEmergencia == false && Inicializacao == true) { 
-
-        
-                
+        // Define o tempo de envase conforme seleção
         if (Selecao15ml && !Selecao10ml) {
-        tempoEnvase = Tempo15ml;
+            tempoEnvase = Tempo15ml;
         } else if (Selecao10ml && !Selecao15ml) {
-          tempoEnvase = Tempo10ml;
+            tempoEnvase = Tempo10ml;
         } else {
-          return; // Nenhuma seleção válida
-        } 
+            return; // Nenhuma seleção válida
+        }
 
-
-        // Usa TOTAL_ESPACOS diretamente
+        // Inicia ciclo
         if (!envaseAtivo) {  
             espacoAtual = 0;  
             envaseAtivo = true;  
         }
   
-        // ⚠️ O fim de curso só é usado para confirmar a posição inicial (home)
+        // Confirma home antes de iniciar
         if (!posicaoHomeConfirmada) {
             if (digitalRead(FimDeCurso) == HIGH) {  
-                posicaoHomeConfirmada = true;  // Marcamos que já passamos pelo home
+                posicaoHomeConfirmada = true;  
                 Serial.println(F("Posição inicial confirmada!"));
             } else {
                 return; // Aguarda até estar em home
             }
         }
 
+        if (!envaseAtivo) {  
+            espacoAtual = 0;  
+            envaseAtivo = true;  
+        }
+
         if (espacoAtual < totalEspacos) {
-            if (flaconeteDetectado == true) {
-              espacosVaziosSeguidos = 0;
-                 
-                if (tempoInicio == 0) {  
+            if (flaconeteDetectado) {
+                espacosVaziosSeguidos = 0;
+
+                // Se ainda não começou o enchimento → inicia
+                if (!enchendo) {
+                    enchendo = true;
+                    tempoInicioEnchimento = millis();
                     Serial.println(F("Flaconete detectado, iniciando envase..."));
                     digitalWrite(ValvulaSolenoide, LOW);
-                    digitalWrite(Bomba, LOW); 
-                    tempoInicio = millis();
+                    digitalWrite(Bomba, LOW);
                 }
-                int percentual = ((millis() - tempoInicio) * 100) / tempoEnvase;
+
+                // Verifica progresso do enchimento
+                unsigned long decorrido = millis() - tempoInicioEnchimento;
+                int percentual = (decorrido * 100) / tempoEnvase;
                 if (percentual > 100) percentual = 100;
 
-                // Arredonda para múltiplos de 10
+                // Atualiza Nextion só quando muda de 10 em 10%
                 int percentualAjustado = (percentual / 10) * 10;
-
                 if (percentualAjustado != ultimoPercentualEnviado) {
-                  ultimoPercentualEnviado = percentualAjustado;
-
-                  
-                  sprintf(buffer1, "Percentual.txt=\"%d%%\"", percentualAjustado);
-                  //sendNextionCommand(buffer1);
+                    ultimoPercentualEnviado = percentualAjustado;
+                    sprintf(buffer1, "Percentual.txt=\"%d%%\"", percentualAjustado);
+                    sendNextionCommand(buffer1);
                 }
 
-                if (millis() - tempoInicio >= tempoEnvase) {
+                // Finaliza enchimento quando atingir o tempo
+                if (decorrido >= tempoEnvase) {
                     digitalWrite(ValvulaSolenoide, HIGH);
-                    digitalWrite(Bomba, HIGH); 
-                   
+                    digitalWrite(Bomba, HIGH);
+                    enchendo = false;   // encerra ciclo
+                    tempoInicioEnchimento = 0;
+
                     delay(200);
                     ContadorIHM++;
-
                     sendNextionCommand("Percentual.txt=\"0%\"");
                     sprintf(buffer2, "Contador.txt=\"%d\"", ContadorIHM);
                     sendNextionCommand(buffer2);                
-                
-                    ultimoPercentualEnviado = -1;  // Reset para o próximo envase
 
+                    ultimoPercentualEnviado = -1;  
                     girarMotor(ParametrosFlaconete);
-                    tempoInicio = 0;
                     espacoAtual++;
+                }
 
-                    
-                    
-               
+                // Timeout de segurança: 2× tempoEnvase
+                if (enchendo && decorrido > (tempoEnvase * 2)) {
+                    Serial.println(F("⚠️ Timeout: envase forçado a parar!"));
+                    digitalWrite(ValvulaSolenoide, HIGH);
+                    digitalWrite(Bomba, HIGH);
+                    enchendo = false;
+                    tempoInicioEnchimento = 0;
                 }
             } else {  
-                      espacosVaziosSeguidos++;
-                      Serial.println(F("Espaço vazio detectado."));
-                      Serial.print(F("Vazios seguidos: ")); Serial.println(espacosVaziosSeguidos);
+                // Espaço vazio
+                if (enchendo) {
+                    // Se estava enchendo mas o frasco sumiu → segurança
+                    digitalWrite(ValvulaSolenoide, HIGH);
+                    digitalWrite(Bomba, HIGH);
+                    enchendo = false;
+                    tempoInicioEnchimento = 0;
+                    Serial.println(F("⚠️ Flaconete perdido durante envase, parada de segurança!"));
+                }
 
-                      if (espacosVaziosSeguidos >= 2) {
-                          Serial.println(F("Dois flaconetes seguidos ausentes. Retornando ao home com fim de curso."));
-                          retornarHome();  // Agora o retorno usa o sensor para garantir a posição
+                espacosVaziosSeguidos++;
+                Serial.println(F("Espaço vazio detectado."));
+                Serial.print(F("Vazios seguidos: ")); Serial.println(espacosVaziosSeguidos);
 
-                          sendNextionCommand("Percentual.txt=\"0%\"");
-                          ultimoPercentualEnviado = -1;
+                if (espacosVaziosSeguidos >= 2) {
+                    Serial.println(F("Dois flaconetes seguidos ausentes. Retornando ao home."));
+                    retornarHome();
 
-                          Inicializacao = false;
-                          envaseAtivo = false;
-                          posicaoHomeConfirmada = false;
-                          return;
-                      }
+                    sendNextionCommand("Percentual.txt=\"0%\"");
+                    ultimoPercentualEnviado = -1;
 
-                      girarMotor(ParametrosFlaconete);  // Avança para o próximo espaço se vazio
-                      tempoInicio = 0; // Garante que não inicia envase sem flaconete
-                      espacoAtual++;   // Avança para o próximo espaço
-                                          
-                    }
+                    Inicializacao = false;
+                    envaseAtivo = false;
+                    posicaoHomeConfirmada = false;
+                    enchendo = false;
+                    tempoInicioEnchimento = 0;
+                    return;
+                }
+
+                // Avança para o próximo espaço se vazio
+                girarMotor(ParametrosFlaconete);
+                espacoAtual++;   
             }
         } else {  
+            // Finalizou todos os espaços
             retornarHome();
             Inicializacao = false;
             envaseAtivo = false;
             posicaoHomeConfirmada = false;
-            tempoInicio = 0;
+            enchendo = false;
+            tempoInicioEnchimento = 0;
             espacoAtual = 0;
             espacosVaziosSeguidos = 0;
         }
     }
-  
+}
+
 
 // Função para girar o motor de passo: girarMotor(200, 500); Gira 200 passos (1 rotação) com 500 microssegundos entre pulsos
 void girarMotor(Parametros param) {
@@ -365,23 +389,11 @@ void Callback10ml(void *ptr) {
 }
 
 void CallbackIniciar(void *ptr) {
-  Serial.println(F("Botão Iniciar pressionado - preparando ciclo..."));
 
-  // Reset seguros de variáveis de controle para novo ciclo
-  Inicializacao = true;
-  espacosVaziosSeguidos = 0;
-  ultimoPercentualEnviado = -1;
-  tempoInicio = 0;
-  espacoAtual = 0;
-  envaseAtivo = false; // será ativado pela rotina de envase
-  posicaoHomeConfirmada = false;
-  jaEnviadopage4 = false;
-  // Após homing, garantir flags para começar
-  Inicializacao = true;     // se quiser que iniciar só funcione quando em home
-  envaseAtivo = false;      // será setado dentro de Envase() no primeiro ciclo
-  Serial.println(F("Pronto para iniciar envase."));
+    Inicializacao = true;  // Agora pode iniciar
+    espacosVaziosSeguidos = 0;
+    Serial.println(F("Botão Iniciar pressionado"));
 }
-
 
 void CallbackReiniciarContador(void *ptr) { //callback do botão btnRCont
   sendNextionCommand("Contador.txt=\"0\"");
